@@ -1,0 +1,45 @@
+# Python==3.11.9
+
+# Build tooling (required for openai-whisper to build correctly)
+setuptools<81
+
+# Core UI
+streamlit==1.38.0
+
+# YouTube + audio handling
+# NOTE: yt-dlp unpinned on purpose — YouTube changes break old pins often,
+# always install with `pip install -U yt-dlp` if downloads start failing
+yt-dlp>=2024.8.6
+pydub==0.25.1
+ffmpeg-python==0.2.0
+# System dependency (NOT installed via pip): brew install ffmpeg
+
+# Local transcription (Whisper)
+openai-whisper==20231117
+torch==2.4.0
+torchaudio==2.4.0
+
+# ── Translation (Hindi → English) ─────────────────────────────────────────────
+deep-translator>=1.11.4           # Lightweight translation wrapper (Google backend)
+langdetect==1.0.9                 # optional: cross-check Whisper's detected language
+
+# ── LLM Orchestration — LangChain LCEL + Mistral ──────────────────────────────
+langchain>=0.2.0
+langchain-core>=0.2.0
+langchain-community>=0.2.0
+langchain-mistralai>=0.1.0        # LangChain wrapper for Mistral API
+mistralai>=0.4.0                  # Official Mistral Python client
+
+# RAG: vector store + embeddings
+chromadb==0.5.5
+sentence-transformers==3.0.1
+langchain-huggingface==0.0.3
+
+# PDF / TXT export
+fpdf2==2.7.9
+reportlab==4.2.2
+
+# Utilities
+python-dotenv==1.0.1
+numpy==1.26.4
+tiktoken==0.7.0
