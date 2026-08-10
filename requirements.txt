@@ -1,6 +1,6 @@
 # Python==3.11.9
 
-# Build tooling (required for openai-whisper to build correctly)
+# Build tooling (required for some packages to build correctly)
 setuptools<81
 
 # Core UI
@@ -14,14 +14,11 @@ pydub==0.25.1
 ffmpeg-python==0.2.0
 # System dependency (NOT installed via pip): brew install ffmpeg
 
-# Local transcription (Whisper)
-openai-whisper==20231117
-torch==2.4.0
-torchaudio==2.4.0
-
-# ── Translation (Hindi → English) ─────────────────────────────────────────────
-deep-translator>=1.11.4           # Lightweight translation wrapper (Google backend)
-langdetect==1.0.9                 # optional: cross-check Whisper's detected language
+# ── Transcription — faster-whisper (CTranslate2 backend) ─────────────────────
+# CHANGED: replaces openai-whisper + torch + torchaudio.
+# Same model weights, 2-4x faster on CPU, lower memory, no torch dependency
+# at all — this directly fixes slow local transcription on CPU-only machines.
+faster-whisper==1.0.3
 
 # ── LLM Orchestration — LangChain LCEL + Mistral ──────────────────────────────
 langchain>=0.2.0
@@ -31,9 +28,22 @@ langchain-mistralai>=0.1.0        # LangChain wrapper for Mistral API
 mistralai>=0.4.0                  # Official Mistral Python client
 
 # RAG: vector store + embeddings
-chromadb==0.5.5
+# NOTE: langchain-chroma 0.1.4 explicitly excludes chromadb 0.5.4 and 0.5.5,
+# and 0.5.6 was never published — 0.5.7 is the next valid release.
+chromadb==0.5.7
 sentence-transformers==3.0.1
+langchain-chroma==0.1.4
 langchain-huggingface==0.0.3
+langchain-text-splitters>=0.2.0
+rank_bm25>=0.2.2   # keyword (BM25) retriever — combined with vector search for hybrid retrieval
+
+# Retry / resilience
+tenacity>=8.2.0
+
+# ── Web API (backend for the React frontend) ──────────────────────────────
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9   # required by FastAPI for file uploads (UploadFile/Form)
 
 # PDF / TXT export
 fpdf2==2.7.9

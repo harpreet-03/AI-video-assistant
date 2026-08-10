@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  background-color: #15130F;
+  color: #EDE6D6;
+  font-family: 'Inter', sans-serif;
+}
+
+::selection {
+  background-color: #C97A3D;
+  color: #15130F;
+}
+
+/* visible keyboard focus, not just a browser default outline */
+:focus-visible {
+  outline: 2px solid #C97A3D;
+  outline-offset: 2px;
+}
+
+.font-display {
+  font-family: 'Fraunces', serif;
+}
+
+.font-mono {
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+/* thin custom scrollbar to match the editorial feel */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #15130F;
+}
+::-webkit-scrollbar-thumb {
+  background: #332F27;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9C4A2E;
+}

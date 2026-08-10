@@ -1,4 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
 venv/
+.venv/
+
+# Environment
 .env
-notes.txt
+
+# Project data — should never be committed, especially once this is multi-user
 downloads/
+vector_db/
+meetings.db
+*.wav
+*.mp3
+*.mp4
+*.m4a
