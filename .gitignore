@@ -16,3 +16,5 @@ meetings.db
 *.mp3
 *.mp4
 *.m4a
+
+frontend/node_modules/
