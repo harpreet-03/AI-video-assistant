@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>App - Intelligence Designed To Evolve</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <!-- Background video from index -->
+    <div class="bg">
+      <video class="bg-video" autoplay muted loop playsinline>
+        <source src="assets/bg-video.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <div class="app-wrapper">
+      <header class="header">
+        <a href="/" class="logo">
+          <img src="assets/logo.webp" alt="AI Brain Logo" />
+          <span>AI Video Assistant</span>
+        </a>
+        <div
+          style="
+            font-family: var(--font-display);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+          "
+        >
+          WORKSPACE
+        </div>
+      </header>
+
+      <div class="container">
+        <!-- Sidebar: Meeting History -->
+        <aside class="sidebar">
+          <button
+            class="btn-primary"
+            id="btn-new-meeting"
+            style="padding: 12px; font-size: 0.9rem"
+          >
+            + New Analysis
+          </button>
+
+          <div style="margin-top: 16px">
+            <h3>RECORDINGS</h3>
+          </div>
+
+          <div class="meeting-list" id="meeting-list">
+            <!-- JS populated -->
+          </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+          <!-- STATE 1: UPLOAD -->
+          <div id="state-upload" class="state-panel active">
+            <div class="upload-box">
+              <span class="eyebrow">VIDEO INTELLIGENCE / 01</span>
+              <h2>Turn a conversation into clarity.</h2>
+              <p>
+                Upload a recording or capture a conversation directly in your
+                browser.
+              </p>
+
+              <div
+                class="language-picker"
+                role="group"
+                aria-label="Transcript language"
+              >
+                <span>Transcript mode</span>
+                <label
+                  ><input
+                    type="radio"
+                    name="language"
+                    value="english"
+                    checked
+                  />
+                  English</label
+                >
+                <label
+                  ><input type="radio" name="language" value="hinglish" />
+                  Hinglish</label
+                >
+              </div>
+
+              <div class="file-drop" id="file-dropzone">
+                <input
+                  type="file"
+                  id="file-input"
+                  accept="video/mp4,audio/mpeg,audio/webm,.mp3,.mp4,.wav,.m4a,.webm"
+                  style="display: none"
+                />
+                <p style="margin: 0; color: #fff; font-weight: 500">
+                  Upload a video or audio file
+                </p>
+                <p style="margin: 4px 0 0 0; font-size: 0.85rem">
+                  MP4, MP3, WAV, M4A up to 500MB
+                </p>
+              </div>
+              <div class="record-row">
+                <button class="btn-secondary" id="btn-record" type="button">
+                  Start browser recording
+                </button>
+                <span id="record-status" aria-live="polite"
+                  >Microphone access stays in your browser.</span
+                >
+              </div>
+              <div
+                id="file-error"
+                class="error-text"
+                style="display: none"
+              ></div>
+            </div>
+          </div>
+
+          <!-- STATE 2: PROCESSING -->
+          <div id="state-processing" class="state-panel">
+            <div class="spinner"></div>
+            <h2 style="font-family: var(--font-display); margin-bottom: 8px">
+              Processing Pipeline Active
+            </h2>
+            <p id="processing-status" style="color: var(--text-secondary)">
+              Uploading and transcribing your recording...
+            </p>
+            <p
+              id="processing-error"
+              class="error-text"
+              style="display: none; margin-top: 16px"
+            ></p>
+          </div>
+
+          <!-- STATE 3: RESULTS -->
+          <div id="state-results" class="state-panel" style="padding: 24px">
+            <div class="results-header">
+              <h2 id="res-title">Meeting Insights</h2>
+              <p
+                id="res-meta"
+                style="color: var(--text-secondary); font-size: 0.9rem"
+              >
+                Processed just now
+              </p>
+            </div>
+
+            <div class="results-layout">
+              <!-- Left: Features Tabs -->
+              <div class="content-panel">
+                <div class="tabs">
+                  <button class="tab-btn active" data-tab="summary">
+                    Summary
+                  </button>
+                  <button class="tab-btn" data-tab="transcript">
+                    Transcript
+                  </button>
+                  <button class="tab-btn" data-tab="action_items">
+                    Action Items
+                  </button>
+                  <button class="tab-btn" data-tab="key_decisions">
+                    Decisions
+                  </button>
+                  <button class="tab-btn" data-tab="open_questions">
+                    Open Qs
+                  </button>
+                </div>
+
+                <div class="tab-content active" id="tab-summary">
+                  <div class="loading-text">Generating summary...</div>
+                </div>
+                <div
+                  class="tab-content"
+                  id="tab-transcript"
+                  style="
+                    font-family: var(--font-mono);
+                    font-size: 0.9rem;
+                    white-space: pre-wrap;
+                  "
+                >
+                  <div class="transcript-toolbar">
+                    <button
+                      class="transcript-mode active"
+                      data-transcript-mode="english"
+                      type="button"
+                    >
+                      English
+                    </button>
+                    <button
+                      class="transcript-mode"
+                      data-transcript-mode="source"
+                      type="button"
+                    >
+                      Original language
+                    </button>
+                  </div>
+                  <div id="transcript-english"></div>
+                  <div id="transcript-source" hidden></div>
+                </div>
+                <div class="tab-content" id="tab-action_items">
+                  <div class="loading-text">Extracting action items...</div>
+                </div>
+                <div class="tab-content" id="tab-key_decisions">
+                  <div class="loading-text">Identifying key decisions...</div>
+                </div>
+                <div class="tab-content" id="tab-open_questions">
+                  <div class="loading-text">Finding open questions...</div>
+                </div>
+              </div>
+
+              <!-- Right: Chat Panel -->
+              <div class="chat-panel">
+                <div class="chat-header">Context Chat</div>
+                <div class="chat-messages" id="chat-messages">
+                  <div class="msg ai">
+                    I'm ready to answer questions based on this video's context.
+                  </div>
+                </div>
+                <div class="chat-input">
+                  <input
+                    type="text"
+                    id="chat-input"
+                    placeholder="Ask a question..."
+                  />
+                  <button id="btn-chat-send">Send</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

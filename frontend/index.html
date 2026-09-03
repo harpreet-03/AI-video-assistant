@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signalroom | Video intelligence</title>
+    <meta
+      name="description"
+      content="Turn videos and conversations into accurate transcripts, decisions, and grounded answers."
+    />
+
+    <!-- Purposeful display and reading fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- BubbledotICG-FinePos via OnlineWebFonts -->
+    <link
+      href="https://db.onlinewebfonts.com/c/8cb707a9b8a73f8a7403336b861c3074?family=BubbledotICG-FinePos"
+      rel="stylesheet"
+    />
+
+    <!-- Font Awesome 6.5.2 -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+      integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Background video -->
+    <div class="bg">
+      <video class="bg-video" autoplay muted loop playsinline>
+        <source src="assets/bg-video.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <!-- Page wrapper -->
+    <div class="page">
+      <!-- HEADER -->
+      <header class="header anim" style="--d: 0s">
+        <a href="#" class="logo-btn" aria-label="Home">
+          <img src="assets/logo.webp" alt="" width="52" height="52" />
+        </a>
+
+        <nav class="nav-pill" aria-label="Primary navigation">
+          <a href="#" class="nav-link active">Home</a>
+          <a href="#" class="nav-link" id="contactLink">Contact</a>
+        </nav>
+
+        <button
+          class="burger"
+          id="burgerBtn"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="mobileMenu"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </header>
+
+      <div class="mobile-overlay" id="mobileOverlay" hidden></div>
+      <div
+        class="mobile-menu"
+        id="mobileMenu"
+        hidden
+        role="dialog"
+        aria-label="Navigation menu"
+      >
+        <nav class="mobile-nav" aria-label="Mobile navigation">
+          <a href="#" class="mobile-link active" style="--li: 0">Home</a>
+          <a href="#" class="mobile-link" id="mobileContactLink" style="--li: 1"
+            >Contact</a
+          >
+        </nav>
+      </div>
+
+      <!-- HERO -->
+      <main class="hero">
+        <h1 class="headline">
+          <span class="hl-line anim" style="--d: 0.12s">Hear the signal.</span>
+          <span class="hl-line anim" style="--d: 0.3s">Keep the meaning.</span>
+        </h1>
+
+        <p class="subhead fade-up" style="animation-delay: 0.1s">
+          Upload a recording or capture one in the browser.<br />
+          Get a fast transcript, useful decisions, and answers grounded in what
+          was said.
+        </p>
+
+        <a href="/app" class="cta-btn anim" style="--d: 0.4s"> Get Started </a>
+      </main>
+
+      <!-- STATS -->
+      <footer class="stats-grid">
+        <div class="stat anim" style="--d: 0.5s">
+          <span class="stat-icon">&lt;</span>
+          <span
+            class="stat-value"
+            data-target="2000"
+            data-suffix="ms"
+            data-decimals="0"
+            data-duration="1500"
+            data-delay="480"
+            >0ms</span
+          >
+          <span class="stat-label">Cloud-first response</span>
+        </div>
+
+        <div class="stat anim" style="--d: 0.58s">
+          <span class="stat-icon">%</span>
+          <span
+            class="stat-value"
+            data-target="32"
+            data-suffix="K"
+            data-decimals="0"
+            data-duration="1580"
+            data-delay="570"
+            >0K</span
+          >
+          <span class="stat-label">Hybrid retrieval</span>
+        </div>
+
+        <div class="stat anim" style="--d: 0.66s">
+          <span class="stat-icon">*</span>
+          <span
+            class="stat-value"
+            data-target="99"
+            data-suffix="%"
+            data-decimals="0"
+            data-duration="1660"
+            data-delay="660"
+            >0%</span
+          >
+          <span class="stat-label">Evidence-led answers</span>
+        </div>
+
+        <div class="stat anim" style="--d: 0.74s">
+          <span class="stat-icon">#</span>
+          <span
+            class="stat-value"
+            data-target="2"
+            data-suffix=" modes"
+            data-decimals="0"
+            data-duration="1740"
+            data-delay="750"
+            >0 modes</span
+          >
+          <span class="stat-label">English + Hinglish</span>
+        </div>
+      </footer>
+
+      <section class="feature-rail" aria-label="Product capabilities">
+        <span>01 / Accurate transcription</span>
+        <span>02 / Summaries that stay useful</span>
+        <span>03 / Chat with source evidence</span>
+      </section>
+    </div>
+
+    <!-- Contact Modal -->
+    <div class="modal-overlay" id="contactModal" hidden>
+      <div class="modal-content">
+        <button class="modal-close" id="contactClose" aria-label="Close modal">
+          &times;
+        </button>
+        <h2>Contact Us</h2>
+        <p>Send a message and we'll get back to you shortly.</p>
+        <form id="contactForm">
+          <input
+            type="text"
+            id="contactName"
+            placeholder="Your Name"
+            required
+          />
+          <input
+            type="email"
+            id="contactEmail"
+            placeholder="Your Email"
+            required
+          />
+          <textarea
+            id="contactMessage"
+            placeholder="Your Message"
+            rows="4"
+            required
+          ></textarea>
+          <button type="submit" class="btn-primary" id="contactSubmit">
+            Send Message
+          </button>
+          <div id="contactStatus" class="status-msg"></div>
+        </form>
+      </div>
+    </div>
+
+    <script src="main.js"></script>
+  </body>
+</html>
