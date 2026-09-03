@@ -38,7 +38,7 @@ def summarize(transcript: str) -> str:
     llm = get_llm()
 
     map_prompt = ChatPromptTemplate.from_messages(
-        [("system", "Summarize this portion of a meeting transcript concisely."), ("human", "{text}")]
+        [("system", "Summarize this portion of a meeting transcript concisely in English."), ("human", "{text}")]
     )
     map_chain = map_prompt | llm | StrOutputParser()
 
@@ -55,7 +55,7 @@ def summarize(transcript: str) -> str:
             (
                 "system",
                 "You are an expert meeting summarizer. Combine these partial summaries "
-                "into one final professional meeting summary in bullet points.",
+                "into one final professional meeting summary in English and bullet points.",
             ),
             ("human", "{text}"),
         ]

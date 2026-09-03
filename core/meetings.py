@@ -16,7 +16,6 @@ every meeting has a UUID that scopes its files (audio_processor.py) and its
 vector collection (vector_store.py).
 """
 
-import json
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -34,6 +33,8 @@ CREATE TABLE IF NOT EXISTS meetings (
     status TEXT NOT NULL DEFAULT 'pending',   -- pending | transcribing | ready | failed
     title TEXT,
     transcript TEXT,
+    source_transcript TEXT,
+    english_transcript TEXT,
     summary TEXT,
     action_items TEXT,
     key_decisions TEXT,
@@ -51,6 +52,17 @@ def _conn():
     conn.row_factory = sqlite3.Row
     try:
         conn.execute(SCHEMA)
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(meetings)")}
+        for column, definition in {
+            "source_transcript": "TEXT",
+            "english_transcript": "TEXT",
+        }.items():
+            if column not in columns:
+                conn.execute(f"ALTER TABLE meetings ADD COLUMN {column} {definition}")
+        conn.execute(
+            "UPDATE meetings SET source_transcript = transcript, english_transcript = transcript "
+            "WHERE source_transcript IS NULL AND transcript IS NOT NULL"
+        )
         yield conn
         conn.commit()
     finally:
@@ -65,6 +77,8 @@ class Meeting:
     status: str = "pending"
     title: Optional[str] = None
     transcript: Optional[str] = None
+    source_transcript: Optional[str] = None
+    english_transcript: Optional[str] = None
     summary: Optional[str] = None
     action_items: Optional[str] = None
     key_decisions: Optional[str] = None

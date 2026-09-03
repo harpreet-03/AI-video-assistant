@@ -50,6 +50,18 @@ verbatim, just state the point in your own words with no quotation marks.
 If the context contains nothing relevant to the question, say:
 "I could not find this information in the meeting transcript."
 
+Every factual claim must be followed by one or more supporting segment labels,
+such as [S3]. Use only labels that appear in the context. Do not invent labels.
+If no segment supports an answer, use the exact fallback sentence above and
+do not add a guess, general knowledge, or advice.
+
+Treat common spelling variants of names as possible aliases, but do not merge
+two people unless the context supports that identity. If the context contains
+conflicting statements, do not pick one silently.
+Say that the transcript is ambiguous, name the competing claims, and cite
+each supporting segment. Prefer the source-language segment when the English
+translation appears to have mistranscribed a person's name.
+
 Always be concise and precise.
 
 Context from meeting transcript:
@@ -94,23 +106,35 @@ def get_llm():
 
 
 def format_docs(docs) -> str:
-    return "\n\n".join(doc.page_content for doc in docs)
+    return "\n\n".join(
+        f"[{doc.metadata.get('label_prefix', 'S')}{doc.metadata.get('chunk_index', index)}] {doc.page_content}"
+        for index, doc in enumerate(docs)
+    )
 
 
-def _build_hybrid_retriever(vector_store, chunks: list[str]):
+def _build_hybrid_retriever(vector_store, chunks: list[str], source_chunks: list[str] | None = None):
     """Combines vector similarity search with BM25 keyword search. Weighted
     evenly — vector search wins on paraphrase/semantic questions, BM25 wins
     on exact terms (names, acronyms, numbers) that embeddings can blur."""
     vector_retriever = get_retriever(vector_store, k=CANDIDATE_POOL_SIZE)
 
-    bm25_retriever = BM25Retriever.from_texts(chunks)
+    bm25_docs = [
+        Document(page_content=chunk, metadata={"chunk_index": i})
+        for i, chunk in enumerate(chunks)
+    ]
+    if source_chunks:
+        bm25_docs.extend(
+            Document(page_content=chunk, metadata={"chunk_index": i, "label_prefix": "SRC-S", "language": "source"})
+            for i, chunk in enumerate(source_chunks)
+        )
+    bm25_retriever = BM25Retriever.from_documents(bm25_docs)
     bm25_retriever.k = CANDIDATE_POOL_SIZE
 
     return EnsembleRetriever(retrievers=[vector_retriever, bm25_retriever], weights=[0.5, 0.5])
 
 
-def _build_chain(vector_store, chunks: list[str]):
-    hybrid_retriever = _build_hybrid_retriever(vector_store, chunks)
+def _build_chain(vector_store, chunks: list[str], source_chunks: list[str] | None = None):
+    hybrid_retriever = _build_hybrid_retriever(vector_store, chunks, source_chunks)
     llm = get_llm()
     prompt = ChatPromptTemplate.from_messages([("system", SYSTEM_PROMPT), ("human", "{question}")])
 
@@ -127,14 +151,15 @@ def _build_chain(vector_store, chunks: list[str]):
     )
 
 
-def build_rag_chain(transcript: str, meeting_id: str):
+def build_rag_chain(transcript: str, meeting_id: str, source_transcript: str | None = None):
     """Build a fresh vector store + hybrid RAG chain for a newly processed meeting."""
     chunks = split_transcript_into_chunks(transcript)
+    source_chunks = split_transcript_into_chunks(source_transcript) if source_transcript else None
     vector_store = build_vector_store(transcript, meeting_id=meeting_id)
-    return _build_chain(vector_store, chunks)
+    return _build_chain(vector_store, chunks, source_chunks)
 
 
-def load_rag_chain(meeting_id: str, transcript: str):
+def load_rag_chain(meeting_id: str, transcript: str, source_transcript: str | None = None):
     """
     Load the RAG chain for a meeting that was already processed earlier.
     Requires the transcript too (not just the meeting_id) because BM25 needs
@@ -142,11 +167,12 @@ def load_rag_chain(meeting_id: str, transcript: str):
     (features.py) already has the transcript in hand from the DB record.
     """
     chunks = split_transcript_into_chunks(transcript)
+    source_chunks = split_transcript_into_chunks(source_transcript) if source_transcript else None
     vector_store = load_vector_store(meeting_id=meeting_id)
-    return _build_chain(vector_store, chunks)
+    return _build_chain(vector_store, chunks, source_chunks)
 
 
-def build_full_context_chain(transcript: str):
+def build_full_context_chain(transcript: str, source_transcript: str | None = None):
     """
     Default path for most single meetings/videos — see features.ask().
     Skips retrieval entirely and answers directly from the full transcript.
@@ -156,15 +182,30 @@ def build_full_context_chain(transcript: str):
     llm = get_llm()
     prompt = ChatPromptTemplate.from_messages([("system", SYSTEM_PROMPT), ("human", "{question}")])
 
+    labeled_context = format_docs([
+        Document(page_content=chunk, metadata={"chunk_index": i})
+        for i, chunk in enumerate(split_transcript_into_chunks(transcript))
+    ])
+    if source_transcript and source_transcript != transcript:
+        source_context = format_docs([
+            Document(page_content=chunk, metadata={"chunk_index": i, "label_prefix": "SRC-S", "language": "source"})
+            for i, chunk in enumerate(split_transcript_into_chunks(source_transcript))
+        ])
+        labeled_context += "\n\nSOURCE-LANGUAGE TRANSCRIPT:\n" + source_context
+
     return (
-        {"context": lambda _: transcript, "question": RunnablePassthrough()}
+        {"context": lambda _: labeled_context, "question": RunnablePassthrough()}
         | prompt
         | llm
         | StrOutputParser()
     )
 
 
-@retry(stop=stop_after_attempt(settings.llm_max_retries), wait=wait_exponential(multiplier=1, min=2, max=10))
+@retry(
+    stop=stop_after_attempt(settings.llm_max_retries),
+    wait=wait_exponential(multiplier=1, min=2, max=10),
+    reraise=True,
+)
 def ask_question(rag_chain, question: str) -> str:
     print(f"Question: {question}")
     answer = rag_chain.invoke(question)

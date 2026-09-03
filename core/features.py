@@ -84,9 +84,9 @@ def get_rag_chain(meeting_id: str):
     transcript = _require_transcript(meeting)
 
     try:
-        chain = load_rag_chain(meeting_id, transcript)
+        chain = load_rag_chain(meeting_id, transcript, meeting.source_transcript)
     except Exception:
-        chain = build_rag_chain(transcript, meeting_id)
+        chain = build_rag_chain(transcript, meeting_id, meeting.source_transcript)
 
     _rag_chain_cache[meeting_id] = chain
     return chain
@@ -110,7 +110,7 @@ def ask(meeting_id: str, question: str) -> str:
     transcript = _require_transcript(meeting)
 
     if len(transcript) <= settings.full_context_char_limit:
-        chain = _get_full_context_chain(meeting_id, transcript)
+        chain = _get_full_context_chain(meeting_id, transcript, meeting.source_transcript)
     else:
         chain = get_rag_chain(meeting_id)
 
@@ -120,7 +120,7 @@ def ask(meeting_id: str, question: str) -> str:
 _full_context_chain_cache: dict[str, object] = {}
 
 
-def _get_full_context_chain(meeting_id: str, transcript: str):
+def _get_full_context_chain(meeting_id: str, transcript: str, source_transcript: str | None = None):
     if meeting_id not in _full_context_chain_cache:
-        _full_context_chain_cache[meeting_id] = build_full_context_chain(transcript)
+        _full_context_chain_cache[meeting_id] = build_full_context_chain(transcript, source_transcript)
     return _full_context_chain_cache[meeting_id]

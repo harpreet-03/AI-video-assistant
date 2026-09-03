@@ -4,7 +4,7 @@ CLI entry point. Now a thin orchestrator over:
   2. Transcription (persisted once)
   3. Independently-callable, cached features (core/features.py)
 
-This is the same shape a Streamlit/web UI will call into later — the UI
+This is the same shape the web UI calls into — the UI
 just wires buttons/toggles to the functions in core/features.py instead of
 calling one giant run_pipeline().
 """
@@ -30,8 +30,14 @@ def process_meeting(meeting_id: str, source: str, language: str, keep_audio: boo
     try:
         update_meeting(meeting_id, status="transcribing")
         chunks = process_input(source, work_dir=work_dir)
-        transcript = transcribe_all(chunks, language=language)
-        update_meeting(meeting_id, transcript=transcript, status="ready")
+        source_transcript, english_transcript = transcribe_all(chunks, language=language)
+        update_meeting(
+            meeting_id,
+            transcript=english_transcript,
+            source_transcript=source_transcript,
+            english_transcript=english_transcript,
+            status="ready",
+        )
     except Exception as e:
         update_meeting(meeting_id, status="failed", error=str(e))
         raise
@@ -50,7 +56,7 @@ def ingest_and_transcribe(source: str, language: str = "english", keep_audio: bo
 
 
 if __name__ == "__main__":
-    source = input("Enter YouTube URL or local file path: ").strip()
+    source = input("Enter local video or audio file path: ").strip()
     language = input("Language (english/hinglish): ").strip() or "english"
 
     try:

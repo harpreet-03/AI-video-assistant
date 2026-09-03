@@ -18,3 +18,7 @@ meetings.db
 *.m4a
 
 frontend/node_modules/
+
+# Local deployment/runtime files
+.pytest_cache/
+*.log

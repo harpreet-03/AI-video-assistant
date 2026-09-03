@@ -13,6 +13,12 @@ from dataclasses import dataclass
 from dotenv import load_dotenv
 
 load_dotenv()
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _runtime_path(variable: str, default: str) -> str:
+    value = os.getenv(variable, default)
+    return value if os.path.isabs(value) else os.path.join(PROJECT_ROOT, value)
 
 
 @dataclass(frozen=True)
@@ -21,8 +27,8 @@ class Settings:
     mistral_api_key: str = os.getenv("MISTRAL_API_KEY", "")
     mistral_model: str = os.getenv("MISTRAL_MODEL", "mistral-small-latest")
 
-    # Transcription provider: "groq" (fast, cheap, recommended) or "local" (free, slow on CPU)
-    transcription_provider: str = os.getenv("TRANSCRIPTION_PROVIDER", "groq")
+    # Cloud-only transcription. Local CPU transcription is intentionally unsupported.
+    transcription_provider: str = "groq"
 
     # Groq — Whisper Large-v3 Turbo runs ~220x real-time (~15s per hour of audio)
     # at $0.04/hr, with a free tier (2,000 req/day). Handles BOTH English
@@ -33,19 +39,10 @@ class Settings:
     groq_translate_model: str = os.getenv("GROQ_TRANSLATE_MODEL", "whisper-large-v3")  # only large-v3 supports /translations
     groq_max_concurrent_requests: int = int(os.getenv("GROQ_MAX_CONCURRENT_REQUESTS", "5"))
 
-    # Local fallback (faster-whisper)
-    whisper_model_size: str = os.getenv("WHISPER_MODEL", "small")
-    whisper_device: str = os.getenv("WHISPER_DEVICE", "cpu")
-    whisper_compute_type: str = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
-
-    # Sarvam (Hinglish path) — only used when transcription_provider == "local"
-    sarvam_api_key: str = os.getenv("SARVAM_API_KEY", "")
-    sarvam_model: str = os.getenv("SARVAM_STT_MODEL", "saaras:v2.5")
-
     # Storage
-    downloads_dir: str = os.getenv("DOWNLOADS_DIR", "downloads")
-    vector_db_dir: str = os.getenv("VECTOR_DB_DIR", "vector_db")
-    data_db_path: str = os.getenv("DATA_DB_PATH", "meetings.db")
+    downloads_dir: str = _runtime_path("DOWNLOADS_DIR", "downloads")
+    vector_db_dir: str = _runtime_path("VECTOR_DB_DIR", "vector_db")
+    data_db_path: str = _runtime_path("DATA_DB_PATH", "meetings.db")
 
     # Chunking — Groq caps uploads at 25MB per request, so audio is chunked
     # smaller than the old 10-minute default to stay safely under that limit
@@ -56,13 +53,19 @@ class Settings:
     llm_max_retries: int = int(os.getenv("LLM_MAX_RETRIES", "3"))
     http_max_retries: int = int(os.getenv("HTTP_MAX_RETRIES", "4"))
 
-    # RAG — transcripts under this character count skip vector retrieval
-    # entirely and use the full transcript as context. Most single videos/
-    # meetings fit comfortably; only multi-hour recordings exceed it.
+    # RAG — transcripts under this character count use the full transcript.
     full_context_char_limit: int = int(os.getenv("FULL_CONTEXT_CHAR_LIMIT", "60000"))
+
+    # Abuse and cost controls for the single-process deployment.
+    api_requests_per_minute: int = int(os.getenv("API_REQUESTS_PER_MINUTE", "30"))
+    api_requests_per_day: int = int(os.getenv("API_REQUESTS_PER_DAY", "300"))
+    max_upload_mb: int = int(os.getenv("MAX_UPLOAD_MB", "500"))
+    max_audio_minutes: int = int(os.getenv("MAX_AUDIO_MINUTES", "180"))
 
 
 settings = Settings()
+
+SUPPORTED_LANGUAGES = frozenset({"english", "hinglish"})
 
 
 class ConfigError(Exception):
@@ -75,16 +78,19 @@ def validate_for_pipeline(language: str = "english") -> None:
     Fails fast with a clear message instead of failing 3 steps into a
     5-minute pipeline run.
     """
+    normalized_language = language.strip().lower()
+    if normalized_language not in SUPPORTED_LANGUAGES:
+        raise ConfigError(
+            f"Unsupported language '{language}'. Choose one of: {', '.join(sorted(SUPPORTED_LANGUAGES))}."
+        )
+
     missing = []
 
     if not settings.mistral_api_key:
         missing.append("MISTRAL_API_KEY (needed for summarization/action items/RAG)")
 
-    if settings.transcription_provider == "groq":
-        if not settings.groq_api_key:
-            missing.append("GROQ_API_KEY (needed for transcription — set TRANSCRIPTION_PROVIDER=local to use faster-whisper instead)")
-    elif language.lower() == "hinglish" and not settings.sarvam_api_key:
-        missing.append("SARVAM_API_KEY (needed for Hinglish transcription on the local provider)")
+    if not settings.groq_api_key:
+        missing.append("GROQ_API_KEY (needed for cloud transcription)")
 
     if missing:
         raise ConfigError(

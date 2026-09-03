@@ -1,5 +1,5 @@
 """
-Audio ingestion: YouTube download + local file conversion + chunking.
+Audio ingestion: local video/audio conversion + chunking.
 
 CHANGED FROM ORIGINAL:
 - yt-dlp / ffmpeg calls wrapped in try/except with meaningful errors instead
@@ -17,11 +17,9 @@ import os
 import re
 import shutil
 
-import yt_dlp
 from pydub import AudioSegment
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
-from core.config import settings, ConfigError, check_ffmpeg_installed
+from core.config import settings, check_ffmpeg_installed
 
 os.makedirs(settings.downloads_dir, exist_ok=True)
 
@@ -39,64 +37,6 @@ def _meeting_dir(work_dir: str | None) -> str:
     return d
 
 
-def download_youtube_audio(url: str, work_dir: str | None = None) -> str:
-    check_ffmpeg_installed()
-
-    out_dir = _meeting_dir(work_dir)
-    ydl_opts = {
-        "format": "bestaudio/best",
-        "outtmpl": os.path.join(out_dir, "%(id)s.%(ext)s"),  # video ID, not title — avoids all sanitization edge cases
-        "postprocessors": [
-            {
-                "key": "FFmpegExtractAudio",
-                "preferredcodec": "wav",
-                "preferredquality": "192",
-            }
-        ],
-        "quiet": True,
-        "no_warnings": True,
-    }
-
-    # YouTube intermittently returns 403/429 on the first attempt for reasons
-    # unrelated to the video itself (rate limiting, transient CDN issues) —
-    # confirmed in testing where an identical URL failed then succeeded on
-    # retry with zero code changes. Retry before concluding it's a real
-    # access problem (private/blocked/removed).
-    @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=2, min=3, max=20),
-        retry=retry_if_exception_type(yt_dlp.utils.DownloadError),
-        reraise=True,
-    )
-    def _download():
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            filename = ydl.prepare_filename(info)
-            base, _ext = os.path.splitext(filename)
-            return base + ".wav"
-
-    try:
-        wav_path = _download()
-    except yt_dlp.utils.DownloadError as e:
-        raise RuntimeError(
-            f"Could not download audio from '{url}' after retries. The video may be private, "
-            f"age-restricted, region-blocked, or removed. If this keeps happening on videos "
-            f"that definitely work in a browser, run `pip install -U yt-dlp` — YouTube changes "
-            f"break older yt-dlp versions frequently. Details: {e}"
-        ) from e
-    except Exception as e:
-        raise RuntimeError(f"Unexpected error downloading YouTube audio: {e}") from e
-
-    if not os.path.exists(wav_path):
-        raise RuntimeError(
-            "yt-dlp reported success but the expected .wav file was not found. "
-            "This usually means the ffmpeg postprocessing step failed silently — "
-            "check that ffmpeg is installed and on PATH."
-        )
-
-    return wav_path
-
-
 def convert_to_wav(input_path: str, work_dir: str | None = None) -> str:
     """Convert any audio/video file to WAV format using pydub/ffmpeg."""
     check_ffmpeg_installed()
@@ -110,6 +50,8 @@ def convert_to_wav(input_path: str, work_dir: str | None = None) -> str:
 
     try:
         audio = AudioSegment.from_file(input_path)
+        if len(audio) > settings.max_audio_minutes * 60 * 1000:
+            raise ValueError(f"Recording is longer than the {settings.max_audio_minutes}-minute limit.")
         audio = audio.set_channels(1).set_frame_rate(16000)  # 16kHz — sweet spot for speech recognition
         audio.export(output_path, format="wav")
     except Exception as e:
@@ -154,12 +96,8 @@ def process_input(source: str, work_dir: str | None = None) -> list:
     if not source:
         raise ValueError("No source provided (empty URL or file path).")
 
-    if source.startswith("http://") or source.startswith("https://"):
-        print("Detected YouTube URL. Downloading audio...")
-        wav_path = download_youtube_audio(source, work_dir=work_dir)
-    else:
-        print("Detected local file. Converting to WAV...")
-        wav_path = convert_to_wav(source, work_dir=work_dir)
+    print("Detected local file. Converting to WAV...")
+    wav_path = convert_to_wav(source, work_dir=work_dir)
 
     print("Chunking audio...")
     chunks = chunk_audio(wav_path, chunk_minutes=settings.audio_chunk_minutes)

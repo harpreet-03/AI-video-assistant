@@ -3,22 +3,9 @@
 # Build tooling (required for some packages to build correctly)
 setuptools<81
 
-# Core UI
-streamlit==1.38.0
-
-# YouTube + audio handling
-# NOTE: yt-dlp unpinned on purpose — YouTube changes break old pins often,
-# always install with `pip install -U yt-dlp` if downloads start failing
-yt-dlp>=2024.8.6
+# Local audio/video handling
 pydub==0.25.1
-ffmpeg-python==0.2.0
 # System dependency (NOT installed via pip): brew install ffmpeg
-
-# ── Transcription — faster-whisper (CTranslate2 backend) ─────────────────────
-# CHANGED: replaces openai-whisper + torch + torchaudio.
-# Same model weights, 2-4x faster on CPU, lower memory, no torch dependency
-# at all — this directly fixes slow local transcription on CPU-only machines.
-faster-whisper==1.0.3
 
 # ── LLM Orchestration — LangChain LCEL + Mistral ──────────────────────────────
 langchain>=0.2.0
@@ -44,10 +31,6 @@ tenacity>=8.2.0
 fastapi>=0.110.0
 uvicorn[standard]>=0.29.0
 python-multipart>=0.0.9   # required by FastAPI for file uploads (UploadFile/Form)
-
-# PDF / TXT export
-fpdf2==2.7.9
-reportlab==4.2.2
 
 # Utilities
 python-dotenv==1.0.1
